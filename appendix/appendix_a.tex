@@ -1,0 +1,76 @@
+% !TeX root = ../main.tex
+\chapter{补充实验图像}
+
+为补充正文中的重建结果，本附录选取两个额外偏振样本作为展示对象，分别为锚形雕塑样例和玩具狐狸样例。两组样本均按照正文中相同的单目偏振三维重建流程进行处理，包括原始偏振图像获取、偏振特征计算、反射模型下的法向与梯度恢复，以及不同积分策略下的深度重建。
+
+对于每个样本，本附录均按照统一顺序展示结果：首先单独给出原始偏振图像；随后在同一页中给出 2×2 深度重建结果对比图，以及混合反射模型下的 Tikhonov 正则变分梯度积分结果和最小二乘梯度积分结合低频偏置拟合去偏后的结果。这样的排列方式便于在完整目标场景结果和目标本体区域结果之间建立对应关系，并突出低频偏置修正前后的深度形态差异。
+
+对于文件名中带有 `2x2` 标识的结果图，其排布方式与正文保持一致：左列对应纯漫反射模型，右列对应混合反射模型；上行为 classic FC 结果，下行为 fuzzy FC 结果。该图主要用于对比反射模型与 FC 类积分策略在完整矩形目标场景中的表现。其后的两张结果图则进一步聚焦于混合反射模型下的目标本体重建结果。
+
+\section{锚形雕塑样例}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.58\textwidth]{Figures/appendix_a/StatueAnchor_raw.png}
+  \bicaption{锚形雕塑样例的原始偏振图像}{Raw polarization image of the anchor-statue sample}
+  \label{fig:appendix-a-anchor-raw}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=1.0\textwidth]{Figures/appendix_a/StatueAnchor_result_compare_depth_overview_2x2.png}
+  \bicaption{锚形雕塑样例的 2×2 深度重建结果对比图。左列为纯漫反射模型，右列为混合反射模型；上行为 classic FC，下行为 fuzzy FC}{2×2 comparison of depth reconstruction results for the anchor-statue sample. The left column shows the pure diffuse model, the right column shows the mixed reflection model; the top row shows classic FC, and the bottom row shows fuzzy FC}
+  \label{fig:appendix-a-anchor-2x2}
+  \nextfloat
+  \par\vspace{0.6em}
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_a/statue_anchor_混合模型+Tikhonov正则变分梯度积分.png}
+    \caption{混合模型 + Tikhonov 正则变分梯度积分\\\textnormal{Mixed model + Tikhonov-regularized variational gradient integration}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_a/statue_anchor_混合模型+最小二乘梯度积分+低频偏置拟合去偏.png}
+    \caption{混合模型 + 最小二乘梯度积分 + 低频偏置拟合去偏\\\textnormal{Mixed model + least-squares gradient integration + fitted low-frequency bias removal}}
+  \end{subfigure}
+  \bicaption{锚形雕塑样例在混合反射模型下，采用 Tikhonov 正则变分梯度积分和最小二乘梯度积分结合低频偏置拟合去偏得到的目标本体深度重建结果对比}{Comparison of object-region depth reconstruction results for the anchor-statue sample under the mixed reflection model using Tikhonov-regularized variational gradient integration and least-squares gradient integration with fitted low-frequency bias removal}
+  \label{fig:appendix-a-anchor-object}
+\end{figure}
+
+\newpage
+
+\section{玩具狐狸样例}
+
+\vspace*{\fill}
+\begin{center}
+  \includegraphics[width=0.8\textwidth]{Figures/appendix_a/obj_ToyFox_raw.png}
+  \captionsetup{hypcap=false}
+  \captionof{figure}{玩具狐狸样例的原始偏振图像\\\textnormal{Fig.\thefigure\ Raw polarization image of the toy-fox sample}}
+  \label{fig:appendix-a-toyfox-raw}
+\end{center}
+\vspace*{\fill}
+
+\newpage
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=1.0\textwidth]{Figures/appendix_a/ToyFox_result_compare_depth_overview_2x2.png}
+  \bicaption{玩具狐狸样例的 2×2 深度重建结果对比图。左列为纯漫反射模型，右列为混合反射模型；上行为 classic FC，下行为 fuzzy FC}{2×2 comparison of depth reconstruction results for the toy-fox sample. The left column shows the pure diffuse model, the right column shows the mixed reflection model; the top row shows classic FC, and the bottom row shows fuzzy FC}
+  \label{fig:appendix-a-toyfox-2x2}
+  \nextfloat
+  \par\vspace{0.6em}
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_a/obj_ToyFox_混合模型+Tikhonov正则变分梯度积分.png}
+    \caption{混合模型 + Tikhonov 正则变分梯度积分（相对深度×2）\\\textnormal{Mixed model + Tikhonov-regularized variational gradient integration}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_a/obj_ToyFox_混合模型+最小二乘梯度积分+低频偏置拟合去偏(相对深度×2).png}
+    \caption{混合模型 + 最小二乘梯度积分 + 低频偏置拟合去偏（相对深度×2）\\\textnormal{Mixed model + least-squares gradient integration + fitted low-frequency bias removal (relative depth ×2)}}
+  \end{subfigure}
+  \bicaption{玩具狐狸样例在混合反射模型下，采用 Tikhonov 正则变分梯度积分和最小二乘梯度积分结合低频偏置拟合去偏（相对深度×2）得到的目标本体深度重建结果对比}{Comparison of object-region depth reconstruction results for the toy-fox sample under the mixed reflection model using Tikhonov-regularized variational gradient integration and least-squares gradient integration with fitted low-frequency bias removal (relative depth ×2)}
+  \label{fig:appendix-a-toyfox-object}
+\end{figure}

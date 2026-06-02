@@ -1,0 +1,314 @@
+% !TeX root = ../main.tex
+\chapter{基于目标本体偏振信息的三维重建技术研究}
+
+第3章在完整目标场景中验证了单目偏振三维重建的基础链路，并比较了反射模型和 FC 类积分方法的作用。目标场景重建能够说明算法流程是否成立，但真实应用中更关心目标本体表面的形貌。目标本体区域确定后，背景像素不再参与积分，重建定义域也由规则矩形转变为非矩形区域。本章围绕这一变化展开，重点分析目标本体重建中的大尺度整体倾斜现象，并讨论针对低频偏置的积分改进方法。
+
+\section{目标本体区域构建}
+
+第3章已经说明，目标场景重建适合作为基础链路验证，但完整矩形区域会把主体和背景一并纳入积分，难以反映真实目标本体的独立表面形貌。引入主体分割后，重建区域只保留目标本体内部像素，背景区域不再参与深度恢复。这样的处理更符合真实目标形状，但也带来了新的问题：主体区域通常不是规则矩形，边界也不再满足矩形域 FC 积分的基本假设。Quéau 等人\cite{queau2018survey}的法向积分综述说明，深度积分需要改写成适合非矩形区域的形式。
+
+本文借鉴 Kirillov 等人\cite{kirillov2023segment}提出的 Segment Anything 交互式分割思想，通过对 4 张不同偏振方向子图的平均图进行分割，获得目标本体区域。Segment Anything 是一种通用分割模型，可以根据点、框等提示生成目标掩膜，适合在复杂背景中较快提取需要重建的主体。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/4.1.1_sam_mask_overlay.png}
+    \caption{掩膜覆盖图\\\textnormal{Mask coverage map}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/4.1.2_sam_masked_preview.png}
+    \caption{主体分割结果\\\textnormal{Subject segmentation result}}
+  \end{subfigure}
+  \bicaption{掩膜覆盖图与目标本体分割结果}{Mask coverage map and target-object segmentation result}
+\end{figure}
+
+主体分割在本文中的作用，并不只是去掉主体以外的复杂背景。更重要的是，分割会直接改变后续积分的定义域。分割完成后，深度未知量只在主体内部定义，主体边界也成为积分问题的一部分。因此，目标本体重建不能简单理解为“先分割再重建”，而应理解为重建区域、边界条件和邻接关系都发生了变化。
+
+目标本体区域确定后，原来的 classic FC 算法将不再适用。classic FC 依赖完整矩形网格上的频域展开，而目标本体区域存在不规则边界和无效像素，难以直接满足这一前提。本文在目标本体区域中采用最小二乘梯度积分（Least-Squares Gradient Integration，缩写 LSGI）作为基础积分方式。该方法在主体内部相邻像素之间建立高度差约束，使相邻深度差尽量符合由法向得到的梯度。LSGI 的优点是定义直接、实现清楚，能够比较忠实地保留输入梯度；不足之处也比较明显，如果输入梯度中本身含有整体偏置，这种偏置也会在积分结果中被保留下来，并逐渐表现为整体倾斜。
+
+\section{目标本体区域 LSGI 低频偏置倾斜问题}
+
+在基于混合反射模型得到天顶角，并对目标本体区域采用 LSGI 积分后，本文观察到一个较为明显的问题：深度结果容易被一个整体斜面主导，主体看起来像被整体抬高或压低，而局部表面细节被压在这个斜面上。本文将这种现象称为“大尺度整体倾斜现象”，也可以理解为低频平面漂移。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/4.2.1_result_mixed_masked_least_squares_depth.png}
+    \caption{LSGI 深度图\\\textnormal{LSGI depth map}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.46\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/4.2.2_result_mixed_masked_least_squares_surface.png}
+    \caption{LSGI 三维表面图\\\textnormal{LSGI 3D surface}}
+  \end{subfigure}
+  \bicaption{基于混合反射模型和目标本体区域 LSGI 的深度结果，大尺度整体倾斜在非矩形主体域中显性出现}{Depth result based on the mixed reflection model and target-object LSGI, where large-scale overall tilt is clearly visible in the non-rectangular domain}
+\end{figure}
+
+整体倾斜的一个重要来源，是 AoLP 到方位角的歧义。AoLP 给出的不是带箭头的方向向量，而是一条偏振方向线。也就是说，它只能说明表面方位角大致落在哪一条轴线上，却不能直接判断这条轴线的正向和反向；在混合反射条件下，同一个 AoLP 还可能对应相差 $\frac{\pi}{2}$ 的反射解释。Cui 等人\cite{cui2017polarimetric}的研究说明，同一处偏振观测通常对应一组候选方位角，而不是唯一的表面方位角。
+
+如果在这一环节中直接采用固定分支，就相当于把原本无向的线场强行解释成有向的矢量场。这样一来，部分像素的梯度方向会被统一推到同一侧，区域内本来可能相互抵消的正负梯度就不再平衡。这个不平衡量在深度积分中会表现为整体倾斜。
+
+从梯度角度看，天顶角 $\theta$ 主要决定梯度幅值，方位角 $\phi$ 主要决定梯度方向。若把由法向得到的梯度记为 $\mathbf g$，可以把它粗略分成两部分：
+
+\begin{equation}
+\mathbf g=\mathbf g_0+\mathbf b
+\end{equation}
+
+其中，$\mathbf g_0$ 表示和局部起伏有关的零均值部分，$\mathbf b=(b_x,b_y)$ 表示区域平均梯度偏置。可以把 $\mathbf b$ 理解为整个主体区域共同偏向某个方向的梯度趋势。若 $\mathbf b$ 接近零，说明整体上没有明显朝某一方向持续上升或下降；若 $\mathbf b$ 较大，就容易在积分后形成一个大尺度斜面。
+
+LSGI 的基本特征在于以局部相邻关系为约束核心，通过主体内部相邻像素之间的高度差关系，使重建深度在最小二乘意义下尽可能满足输入梯度场。该积分形式能够较直接地传递梯度场中的低频分量，因此当输入梯度包含非零平均偏置时，积分结果中也会相应保留这一低频趋势，并表现为一个整体仿射平面。对常量偏置 $\mathbf b=(b_x,b_y)$ 来说，它对应的积分结果可以写成：
+
+\begin{equation}
+z_b(x,y)=b_xx+b_yy+c
+\end{equation}
+
+这个式子说明，$b_x$ 和 $b_y$ 分别对应深度在水平和垂直方向上的整体变化趋势，二者共同决定了斜坡的方向和强弱。因此，低频梯度偏置经过最小二乘梯度积分后，会变成一张整体倾斜的仿射平面。由此可以看出，LSGI 并不是凭空制造了整体斜坡，它更多是把上游方位角解释中的偏置保留下来，并以深度平面的形式显示出来。
+
+为了进一步判断这个斜坡是否确实和方位角解释有关，本文在同一批偏振观测、同一主体掩膜和同一积分器条件下，只改变方位角解释方式，并统计整体斜坡变化，结果如表 \ref{tab:azimuth-bias-stat} 所示。
+
+\begin{table}[htbp]
+  \centering
+  \bitablecaption{方位角解释改变前后的整体斜坡统计}{Statistics of overall slope before and after changing azimuth interpretation}
+  \label{tab:azimuth-bias-stat}
+  \zihao{5}
+  \begin{tabular}{>{\centering\arraybackslash}p{0.46\textwidth}>{\centering\arraybackslash}p{0.23\textwidth}>{\centering\arraybackslash}p{0.23\textwidth}}
+    \toprule
+    统计量 & 固定有向解释 & 线场一致性解释 \\
+    \midrule
+    梯度同号比例中位数 & 0.9813 & 0.5062 \\
+    平面倾斜强度相对比例 & 1.0000 & 0.0568 \\
+    $180^\circ$ 翻转后的平面倾斜比例 & 1.0000 & - \\
+    $90^\circ$ 族切换后的平面倾斜比例 & 1.0183 & - \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+表 \ref{tab:azimuth-bias-stat} 中，梯度同号比例用于描述主体区域内有多少像素的梯度在同一方向上保持一致。固定有向解释时，该比例中位数达到 0.9813，说明大量像素的梯度方向被推到了同一侧；改用线场一致性解释后，这一比例降到 0.5062，接近正负方向各占一半的状态。与此对应，平面倾斜强度从 1.0000 降到 0.0568，也就是只改变方位角解释后，整体斜坡约降至原来的 5.68\%。这说明整体倾斜对方位角解释非常敏感。
+
+另一方面，单纯做 $180^\circ$ 翻转并不能真正降低斜坡，倾斜比例仍为 1.0000，它更多只是把斜坡朝向换到另一边；$90^\circ$ 族切换后的比例为 1.0183，也没有带来稳定减弱。这说明问题并不只是某一个方向符号写反，而是无向方位线被提升为有向方位角时，分支选择破坏了主体区域内的梯度平衡。
+
+进一步比较输入平均梯度和重建平面后可以看到，二者方向具有很高的一致性。代表性样本中，重建平面斜率与区域平均梯度方向的余弦相似度中位数为 0.9985。余弦相似度越接近 1，说明两个方向越接近，因此该结果说明整体斜坡的方向基本与输入平均梯度一致。平面斜率幅值与平均梯度幅值之比的中位数为 0.9778，也说明斜坡强度和平均梯度大小比较接近。这些数据表明，整体平面不是随机数值漂移，而更像是输入梯度均值被积分后的结果。
+
+若在积分前直接扣除区域平均梯度，整体平面倾斜强度的保留比例中位数降至 0.0608，而旋度型不可积误差基本不变。这里的旋度型不可积误差主要反映梯度场局部是否满足可积条件，它基本不变，说明扣除平均梯度主要改变的是低频直流项，而不是局部不可积结构。这也进一步说明，整体斜坡主要由平均梯度偏置驱动。
+
+为排除真实图像中物体姿态、成像噪声和分割边界的干扰，本文还使用一个具有上下、左右对称性的光滑凸起表面进行验证。该合成表面的真值梯度在主体区域内正负平衡，平均梯度接近零；随后保持表面形状、主体区域、天顶角和积分器不变，只把真值有向方位角折叠为无向方位线，再用固定分支恢复有向梯度。这样做的目的，是单独观察“无向方位线被固定解释”这一环节能否生成低频偏置，结果如表 \ref{tab:synthetic-bias-stat} 和图 \ref{fig:synthetic-low-frequency-bias} 所示。
+
+为避免表格过宽，表 \ref{tab:synthetic-bias-stat} 中用字母和符号对不同情形及统计量进行简写。
+
+\begin{table}[htbp]
+  \centering
+  \bitablecaption{合成真值实验中的低频偏置生成}{Generation of low-frequency bias in the synthetic ground-truth experiment}
+  \label{tab:synthetic-bias-stat}
+  \zihao{5}
+  \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X}
+    \toprule
+    情形 & $B_g$ & $S_g$ & $T$ & $R_r/R_0$ \\
+    \midrule
+    A & $2.18\times10^{-17}$ & 0.5 / 0.5 & $4.63\times10^{-19}$ & 1.0000 \\
+    B & 0.7915 & 1 / 0.5 & 0.0082 & 0.2462 \\
+    C & 0.7915 & 0 / 0.5 & 0.0082 & 0.2462 \\
+    D & 0.7915 & 0.5 / 0 & 0.0111 & 0.2277 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\noindent\begin{tabular}{@{}ll@{}}
+其中： & \\
+A： & 真值有向梯度；\\
+B： & 方位线折叠后固定解释；\\
+C： & $180^\circ$ 翻转解释；\\
+D： & $90^\circ$ 族切换解释；\\
+$B_g$： & 平均梯度偏置；\\
+$S_g$： & 梯度同号比例；\\
+$T$： & 平面倾斜强度；\\
+$R_r/R_0$： & 去平面残差与原始深度起伏的比值。
+\end{tabular}
+
+\newpage
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/01_depth_map_ground_truth_symmetric_surface_height.png}
+    \caption{真值高度\\\textnormal{Ground truth height}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/02_depth_map_reconstruction_with_correct_directed_azimuth.png}
+    \caption{正确方位角重建\\\textnormal{Directed azimuth}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/03_depth_map_reconstruction_with_aolp_folded_fixed_branch.png}
+    \caption{固定分支重建\\\textnormal{Fixed branch}}
+  \end{subfigure}
+
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/04_depth_map_fitted_global_plane_from_fixed_branch_reconstruction.png}
+    \caption{拟合整体平面\\\textnormal{Fitted plane}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/05_depth_map_residual_after_removing_fixed_branch_global_plane.png}
+    \caption{去平面残差\\\textnormal{Plane residual}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/06_binary_mask_used_for_masked_least_squares_integration.png}
+    \caption{积分掩膜\\\textnormal{Integration mask}}
+  \end{subfigure}
+
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/07_surface_ground_truth_symmetric_height_field.png}
+    \caption{真值三维表面\\\textnormal{Ground truth surface}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/08_surface_reconstruction_with_correct_directed_azimuth.png}
+    \caption{正确方位角表面\\\textnormal{Directed surface}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.3\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/paper_synthetic_single_panels/09_surface_reconstruction_with_aolp_folded_fixed_branch.png}
+    \caption{固定分支表面\\\textnormal{Fixed branch surface}}
+  \end{subfigure}
+  \bicaption{合成表面中方位线固定解释造成的低频偏置与重建结果对比}{Comparison of low-frequency bias and reconstruction results caused by fixed interpretation of azimuth lines on a synthetic surface}
+  \label{fig:synthetic-low-frequency-bias}
+\end{figure}
+
+合成实验的结果比较直观。真值有向梯度的平均偏置 $B_g$ 接近零，平面倾斜强度 $T$ 也接近零，说明在正确方位角条件下，积分结果不会产生明显整体斜坡；一旦把有向方位角折叠成无向方位线，并采用固定分支解释，$B_g$ 增大到 0.7915，LSGI 结果中也出现了整体倾斜。由于这一实验中表面形状、主体区域、天顶角和积分器都没有改变，低频偏置只能来自方位线到有向方位角的解释过程。
+
+\newpage
+
+综合来看，完整目标场景中的 FC 积分通常以梯度散度为主要约束，对接近常量的整体梯度偏置不够敏感，所以同样的上游偏置在目标场景结果中不一定表现为明显斜坡。目标本体 LSGI 则会更直接地保留输入梯度中的低频项，因此目标场景重建看起来较平稳，并不一定说明方位角已经正确消歧；目标本体中出现整体倾斜，也不能简单归因于主体分割破坏了偏振信息，更合理的解释是，目标本体积分把输入梯度中的低频偏置显性暴露了出来。
+
+\section{正则化变分积分抑制低频偏置}
+
+第4.2节说明，目标本体中的整体倾斜与输入梯度中的低频偏置密切相关。为了在积分层面抑制这种偏置，本文引入 Tikhonov 正则化的变分梯度积分（Tikhonov-Regularized Variational Gradient Integration，缩写 TR-VGI）。这里的变分梯度积分指把深度恢复写成能量最小化问题来求解，并在梯度一致性约束之外加入正则项。
+
+其基本能量形式为：
+
+\begin{equation}
+E(z)=\|Az-g\|^2+\lambda\|z\|^2
+\end{equation}
+
+第一项要求深度结果尽量符合输入梯度，第二项通过正则化限制深度幅值和低频漂移。这样做能减弱整体斜坡，使深度图不再完全被一个大平面主导。Quéau 等人\cite{queau2018variational}和 Cao 等人\cite{cao2021inverseplane}的研究表明，变分法和非规则区域法向积分适合处理非矩形区域、自由边界和深度不连续问题，因此将其用于主体域重建是合理的。
+
+需要注意的是，TR-VGI 方法只能在积分层面抑制低频漂移，它不会反向修正 AoLP 的物理解释。因此，它更像是一种下游稳定化处理，而不是对方位角候选族的根本消歧。
+
+以 LightHouse 样例为对象，在混合反射模型和目标本体掩膜条件下采用 TR-VGI 后，得到的深度图和三维连续表面如图 \ref{fig:lighthouse-tr-vgi-result} 所示。该组图先单独展示深度分布，再从正视图和侧视图两个角度展示三维重建结果；正视图便于观察主体轮廓和局部起伏，侧视图则更直观地呈现整体低频漂移被压制后的表面姿态。
+
+\begin{figure}[p]
+  \centering
+  \vspace*{-1.0cm}
+  \begin{subfigure}[t]{0.88\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/LightHouse_result_mixed_masked_variational_tikhonov_depth.png}
+    \caption{TR-VGI 深度图\\\textnormal{TR-VGI depth map}}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}[t]{0.31\textwidth}
+    \centering
+    \begin{minipage}[c][0.40\textheight][c]{\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.39\textheight,keepaspectratio]{Figures/LightHouse_masked_variational_tikhonov_continuous_surface_pixel_scale_smooth(相对深度×4)_正面视图.png}
+    \end{minipage}
+    \caption{TR-VGI 三维表面正视图\\\textnormal{TR-VGI 3D surface, front view}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.65\textwidth}
+    \centering
+    \begin{minipage}[c][0.40\textheight][c]{\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.39\textheight,keepaspectratio]{Figures/LightHouse_masked_variational_tikhonov_continuous_surface_pixel_scale_smooth(相对深度×4)_侧面视图.png}
+    \end{minipage}
+    \caption{TR-VGI 三维表面侧视图\\\textnormal{TR-VGI 3D surface, side view}}
+  \end{subfigure}
+  \bicaption{LightHouse 样例基于混合反射模型和目标本体掩膜的 TR-VGI 深度图及三维重建结果}{TR-VGI depth map and 3D reconstruction results of the LightHouse sample based on the mixed reflection model and target-object mask}
+  \label{fig:lighthouse-tr-vgi-result}
+\end{figure}
+
+从对比结果看，TR-VGI 能够抑制部分低频整体倾斜，使深度图不再完全被大尺度斜坡主导。但正则项同时也可能压缩真实的低频起伏，使局部细节变得不够自然。因此，TR-VGI 的价值主要在于说明“积分层面可以压制低频漂移”，而不能把它理解为方位角歧义问题已经被完全解决。
+
+\newpage
+
+\section{最小二乘拟合斜面梯度抑制低频偏置}
+
+TR-VGI 通过正则项直接压制深度幅值和低频漂移，方法简单，但也容易把真实表面中的低频起伏一并削弱。第4.2节的分析表明，目标本体重建中的整体斜坡与输入平均梯度或重建平面斜率高度一致，因此可以采用更有针对性的方式处理：先估计整体斜面，再在梯度层面去除与该斜面对应的偏置，最后重新进行最小二乘梯度积分。
+
+设初始 LSGI 得到的深度结果为 $z^{(0)}$，在目标本体区域 $\Omega$ 内用最小二乘法拟合一个平面：
+
+\begin{equation}
+\min_{a,b,c}\sum_{(x_i,y_i)\in\Omega}
+\left(z_i^{(0)}-a x_i-b y_i-c\right)^2
+\end{equation}
+
+其中 $a$ 和 $b$ 分别表示拟合平面在 $x$、$y$ 方向上的斜率。由于平面斜率对应的是近似常量的低频梯度偏置，可以把原始梯度修正为：
+
+\begin{equation}
+p'=p-a,\qquad q'=q-b
+\end{equation}
+
+随后再以 $p'$ 和 $q'$ 为输入进行 LSGI 积分。这样做的含义是，只去除与整体斜面对应的低频偏置，而尽量保留局部梯度变化。与 TR-VGI 直接压制深度结果不同，拟合斜面去偏更接近第4.2节中定位出的偏置来源，因此更适合用于消除由方位角解释失衡造成的整体倾斜。
+
+已有统计结果也支持这种处理思路：重建平面斜率与区域平均梯度方向的余弦相似度中位数为 0.9985，平面斜率幅值与平均梯度幅值之比的中位数为 0.9778；在积分前扣除区域平均梯度后，整体平面倾斜强度的保留比例中位数降至 0.0608，而旋度型不可积误差基本不变。这说明低频去偏主要作用在整体仿射项上，并没有显著改变局部不可积结构。
+
+从方法定位看，基于最小二乘拟合斜面的去偏改进不是新的反射模型，也不是新的方位角消歧方法。它是在已经观察到低频偏置后，对积分输入进行偏置校正。相较于 Tikhonov 正则化变分积分，这种方式对低频整体斜坡的指向性更强，理论上更有利于保留目标本体内部的局部起伏。
+
+LightHouse 样例中基于最小二乘拟合斜面去偏后的 LSGI 重建结果如图 \ref{fig:lighthouse-lsgi-debiased-result} 所示。该组图同样先给出深度图，再采用三维连续表面的正视图和侧视图并列展示，用于观察低频斜面被扣除后目标本体表面形态的恢复情况。
+
+\begin{figure}[p]
+  \centering
+  \vspace*{-1.0cm}
+  \begin{subfigure}[t]{0.88\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/LightHouse_masked_least_squares_debiased_depth.png}
+    \caption{LSGI 去偏深度图\\\textnormal{Debiased LSGI depth map}}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}[t]{0.31\textwidth}
+    \centering
+    \begin{minipage}[c][0.40\textheight][c]{\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.39\textheight,keepaspectratio]{Figures/LightHouse_masked_least_squares_debiased_continuous_surface_pixel_scale_smooth(相对深度×4)_正面视图.png}
+    \end{minipage}
+    \caption{LSGI 去偏三维表面正视图\\\textnormal{Debiased LSGI 3D surface, front view}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.65\textwidth}
+    \centering
+    \begin{minipage}[c][0.40\textheight][c]{\textwidth}
+      \centering
+      \includegraphics[width=\textwidth,height=0.39\textheight,keepaspectratio]{Figures/LightHouse_masked_least_squares_debiased_continuous_surface_pixel_scale_smooth(相对深度×4)_侧面视图.png}
+    \end{minipage}
+    \caption{LSGI 去偏三维表面侧视图\\\textnormal{Debiased LSGI 3D surface, side view}}
+  \end{subfigure}
+  \bicaption{LightHouse 样例基于最小二乘拟合斜面去偏的目标本体 LSGI 深度图及三维重建结果}{Target-object LSGI depth map and 3D reconstruction results of the LightHouse sample after least-squares fitted-plane debiasing}
+  \label{fig:lighthouse-lsgi-debiased-result}
+\end{figure}
+
+\FloatBarrier
+
+\section{本章小结}
+
+本章将重建对象从完整目标场景推进到目标本体区域。目标本体分割排除了背景干扰，但也使积分区域变为非矩形形状，原有矩形域 FC 方法不再适用。实验中出现的大尺度整体倾斜现象，与 AoLP 到方位角候选族选择错误造成的低频梯度偏置密切相关，LSGI 会把这种偏置较直接地保留下来。TR-VGI 能够从积分层面压制低频漂移，但存在过平滑风险；基于最小二乘拟合斜面的梯度去偏，则更直接地针对整体仿射偏置，为目标本体重建提供了更稳妥的改进方向。
+
+与第3章的完整场景实验相比，本章进一步说明，目标本体重建并不是简单地在分割后重复同一套积分流程。主体区域的非矩形边界会改变深度未知量、邻接关系和低频误差的表现形式，上游方位角解释中的偏置也会在 LSGI 中被更加明显地暴露出来。因此，后续总结和展望中需要把单目偏振三维重建理解为由反射模型、方位角选择和深度积分共同决定的完整链路，而不是单一环节的独立优化问题。

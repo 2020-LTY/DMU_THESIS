@@ -1,0 +1,242 @@
+% !TeX root = ../main.tex
+\chapter{基础知识}
+
+本章介绍单目偏振三维重建所需的基础知识，包括偏振成像、Stokes 参数、偏振度与偏振角、表面几何参数、梯度场构造以及深度积分方法。本章旨在阐明本文所涉及的基本概念与重建算法，而非全面展开光学理论，使读者能够理解从偏振图像到三维表面的基本计算过程。
+
+\section{偏振成像光学基础}
+
+自然光可以看作由许多振动方向共同叠加形成的光，电场方向会在垂直于传播方向的平面内随机变化；当电场振动主要集中在某一个方向时，就形成了线偏振光。Atkinson 和 Hancock\cite{atkinson2006recovery}关于漫反射偏振的研究说明，实际物体表面的反射光一般不会完全等同于自然光，也很少是理想的完全线偏振光，更多时候处在两者之间，可以看作部分偏振光。
+
+当光线照射到物体表面后，反射和折射会改变不同偏振分量的强度，出射光的偏振状态也会随着表面法向、观察角和反射成分发生变化。Taglione 等人\cite{taglione2024polarimetric}和李轩等人\cite{li2021polar3dreview}的综述说明，偏振三维重建正是利用这种变化，把偏振图像中能够观测到的光学信息，转化为与表面朝向有关的几何信息。
+
+图 \ref{fig:polarization-imaging-geometry} 给出了本文后续会用到的主要物理量。相机视线方向记为 $z$ 轴，图像平面由 $x$ 和 $y$ 两个方向描述；偏振片的分析角记为 $\alpha$，在该偏振方向下得到的观测强度记为 $I(\alpha)$；目标表面法向记为 $\mathbf n$，法向与视线方向之间的夹角为天顶角 $\theta$，法向投影到图像平面后的方向为方位角 $\phi$。在后续计算中，偏振度主要参与 $\theta$ 的估计，偏振角主要提供与 $\phi$ 相关的方向线信息；需要注意的是，偏振角本身并不是带箭头的有向方向，这一点也是方位角候选族歧义产生的重要原因。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{Figures/ChatGPT Image 2026年5月21日 07_46_05.png}
+  \bicaption{单目偏振成像中偏振分析角、表面法向、天顶角与方位角的几何关系示意}{Geometric relationship among the polarization analyzer angle, surface normal, zenith angle, and azimuth angle in monocular polarization imaging}
+  \label{fig:polarization-imaging-geometry}
+\end{figure}
+
+本文采用四方向线偏振采样方式，分别记录 $0^\circ$、$45^\circ$、$90^\circ$ 和 $135^\circ$ 四个偏振方向下的图像强度，并记为 $I_0$、$I_{45}$、$I_{90}$ 和 $I_{135}$。这四幅子图提供了计算线偏振信息所需的基本观测量，也是后续偏振特征提取的输入。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.88\textwidth]{Figures/2.1 原始偏振图像提取4张子图.png}
+  \bicaption{原始偏振图像中，来自四个偏振方向的信息分布在 2×2 相邻像素里，因此需要提取四个方向的偏振子图 $I_0,I_{45},I_{90},I_{135}$}{The raw polarization image stores four polarization directions in neighboring 2×2 pixels, so the four sub-images $I_0,I_{45},I_{90},I_{135}$ need to be extracted}
+\end{figure}
+
+在理想线偏振成像模型中，某一分析角 $\alpha$ 下的观测强度可以写成：
+
+\begin{equation}
+I(\alpha)=\frac{1}{2}\left(S_0+S_1\cos 2\alpha+S_2\sin 2\alpha\right)
+\end{equation}
+
+其中 $S_0$、$S_1$、$S_2$ 是线偏振成像中常用的 Stokes 参数。这个表达式说明，不同偏振方向下的强度变化并不是彼此独立的，而是可以通过一组参数统一描述。对于四方向偏振图像，本文主要使用：
+
+\begin{equation}
+S_0 = I_0 + I_{90}, \qquad
+S_1 = I_0 - I_{90}, \qquad
+S_2 = I_{45} - I_{135}
+\end{equation}
+
+其中 $S_0$ 表示总强度，$S_1$ 表示 $0^\circ$ 与 $90^\circ$ 方向的强度差，$S_2$ 表示 $45^\circ$ 与 $135^\circ$ 方向的强度差。本文只考虑线偏振信息，不引入圆偏振分量 $S_3$，这样的处理已经能够满足偏振度和偏振角的计算需要。
+
+\section{线偏振特征量}
+
+\subsection{线偏振度 DoLP}
+
+DoLP 是 Degree of Linear Polarization 的缩写，中文常称为线偏振度，用来表示线偏振成分在总光强中的比例。其计算式为：
+
+\begin{equation}
+\mathrm{DoLP} = \frac{\sqrt{S_1^2 + S_2^2}}{S_0}
+\end{equation}
+
+DoLP 的取值通常在 $0$ 到 $1$ 之间，数值越大，说明该像素处线偏振成分越明显。Atkinson 和 Hancock\cite{atkinson2006recovery}的漫反射偏振模型表明，DoLP 不是表面倾角本身，它只是与表面朝向、折射率和反射模型有关的观测量。只有结合具体反射模型，才能进一步由 DoLP 估计表面天顶角。
+
+\subsection{线偏振角 AoLP}
+
+AoLP 是 Angle of Linear Polarization 的缩写，中文常称为线偏振角，用来表示偏振方向线在图像平面中的方向。对于四方向偏振图像，AoLP 可由 $S_1$ 和 $S_2$ 得到。本文将 AoLP 对应的方向线角度记为 $\psi$，则有：
+
+\begin{equation}
+\psi=\mathrm{AoLP} = \frac{1}{2}\arctan2(S_2,S_1)
+\end{equation}
+
+这里的 $\frac{1}{2}$ 很重要，因为它说明 AoLP 表示的是方向线，而不是带箭头的唯一方向。换句话说，偏振角相差 $\pi$ 时，实际表示的是同一条方向线。Cui 等人\cite{cui2017polarimetric}的研究说明，这一性质会使方位角恢复天然存在多解，需要在几何解释中进一步选择合理结果。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/2.2.1_dolp.png}
+    \caption{线偏振度（DoLP）\\\textnormal{Degree of linear polarization (DoLP)}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/2.2.2_aolp.png}
+    \caption{线偏振角（AoLP）\\\textnormal{Angle of linear polarization (AoLP)}}
+  \end{subfigure}
+  \bicaption{DoLP 与 AoLP 值域映射灰度图}{Grayscale maps of DoLP and AoLP}
+\end{figure}
+
+\section{表面法向几何参数}
+
+\subsection{天顶角与方位角}
+
+在相机坐标系中，表面法向可以用天顶角 $\theta$ 和方位角 $\phi$ 表示。天顶角 $\theta$ 是表面法向与相机视线方向之间的夹角，主要描述表面“倾斜程度”；方位角 $\phi$ 是法向在图像平面内的投影方向，主要描述表面“倾斜方向”。
+
+如果把相机视线方向记为 $z$ 轴，则单位法向量可以写为：
+
+\begin{equation}
+\mathbf{n}=
+\begin{bmatrix}
+\sin\theta\cos\phi \\
+\sin\theta\sin\phi \\
+\cos\theta
+\end{bmatrix}
+\end{equation}
+
+这个表达式说明，只要能够估计出 $\theta$ 和 $\phi$，就可以得到每个像素处的表面法向。单目偏振三维重建的一个核心任务，正是从 DoLP 和 AoLP 中恢复这两个角度。
+
+\subsection{从 DoLP 到天顶角}
+
+DoLP 到天顶角的计算依赖反射模型和折射率。简单来说，先根据反射模型建立 DoLP 与 $\theta$ 之间的关系，再通过查找表或数值求解找到与观测 DoLP 最接近的天顶角。这个过程可概括为：
+
+\begin{equation}
+\theta = "f^{-1}(\rho,n)
+\end{equation}
+
+其中 $\rho$ 表示观测到的 DoLP，$n$ 表示折射率，$f$ 表示由反射模型确定的偏振度函数。Atkinson 和 Hancock\cite{atkinson2006recovery}给出的偏振度模型说明，由于不同反射模型对应不同的 $f$，同一幅 DoLP 图在不同模型下可能得到不同的天顶角结果。
+
+在实际计算中，常用做法是先在 $[0,\frac{\pi}{2}]$ 的范围内离散采样天顶角，计算每个候选角度对应的理论 DoLP，再把观测值映射到最接近的候选角度。这样做的好处是避免直接求解复杂方程，形式也比较稳定。
+
+\subsection{从 AoLP 到方位角}
+
+AoLP 与方位角之间的关系比 DoLP 与天顶角更容易出现歧义。原因在于 AoLP 表示的是方向线，而方位角 $\phi$ 表示的是带方向含义的几何角度。对于同一条偏振方向线，可能存在多个候选方位角解释。
+
+在较简单的表述中，可以先由 AoLP 形成一组候选方位角，例如：
+
+\begin{equation}
+\phi \in \{\psi,\psi+\pi\}
+\end{equation}
+
+其中 $\psi$ 表示由 AoLP 得到的方向线角度。若进一步考虑漫反射和镜面反射解释之间的差异，还可能出现相差 $\frac{\pi}{2}$ 的候选方向。Cui 等人\cite{cui2017polarimetric}在多视角偏振研究中也指出，偏振方位恢复同时存在 $\pi$ 周期歧义和反射家族造成的 $\pi/2$ 歧义。
+
+因此，在偏振三维重建中，AoLP 到方位角通常不是一步闭式求解，而是“候选生成 + 合理选择”的过程。基础知识部分只说明这一点，不在这里展开具体的消歧策略。
+
+\section{梯度场构造与深度积分}
+
+\subsection{法向到梯度的转换}
+
+设目标表面的相对深度为 $z(x,y)$，则其在图像平面两个方向上的梯度可写为：
+
+\begin{equation}
+p=\frac{\partial z}{\partial x}, \qquad q=\frac{\partial z}{\partial y}
+\end{equation}
+
+如果表面法向由天顶角 $\theta$ 和方位角 $\phi$ 表示，则梯度与角度之间常写为：
+
+\begin{equation}
+p=\tan\theta\cos\phi, \qquad q=\tan\theta\sin\phi
+\end{equation}
+
+也可以从单位法向 $\mathbf{n}=(n_x,n_y,n_z)^T$ 出发，将梯度写为：
+
+\begin{equation}
+p=-\frac{n_x}{n_z}, \qquad q=-\frac{n_y}{n_z}
+\end{equation}
+
+Tozza 等人\cite{tozza2017linear}关于光度偏振高度估计的研究说明，不同文献或坐标约定中，梯度符号可能略有差异，因此在具体实验中需要保持坐标轴方向、图像行列方向和法向定义一致。本文采用统一约定，使法向、梯度和深度积分保持同一坐标系统。
+
+\subsection{深度积分问题}
+
+当梯度场 $p,q$ 已知时，深度恢复可以理解为寻找一个高度场 $z(x,y)$，使它在 $x$ 和 $y$ 方向上的导数尽量接近输入梯度。理想情况下有：
+
+\begin{equation}
+\frac{\partial z}{\partial x}=p,\qquad
+\frac{\partial z}{\partial y}=q
+\end{equation}
+
+但实际梯度来自图像观测和物理模型估计，常常含有噪声或局部不一致，因此一般不能简单逐点积分。更常见的做法是把深度恢复写成一个全局优化或投影问题，使最终深度场尽量满足输入梯度，同时保持整体可积性。
+
+从泊松方程角度看，深度 $z$ 可由梯度场的散度约束得到：
+
+\begin{equation}
+\Delta z = \frac{\partial p}{\partial x} + \frac{\partial q}{\partial y}
+\end{equation}
+
+这里的 $\Delta$ 表示拉普拉斯算子。这个形式说明，深度积分本质上不是只看单个像素，而是需要考虑整个梯度场的一致性。
+
+\subsection{Frankot-Chellappa 方法}
+
+Frankot 和 Chellappa\cite{frankot1988integrability}提出的 Frankot-Chellappa 方法是一种经典的表面梯度积分方法，常简称为 FC 方法。它的基本思想是把可能不可积的梯度场投影到可积空间中，从而得到满足积分一致性的深度表面。本文中将该方法指代为 classic FC 方法，目的是与后续出现的 fuzzy FC 方法进行区分以免混淆。
+
+在矩形图像区域中，可以把深度 $z$、梯度 $p$ 和 $q$ 展开到频域。若频率坐标为 $(u,v)$，则有近似关系：
+
+\begin{equation}
+\widehat{p}(u,v)=j2\pi u\widehat{z}(u,v),\qquad
+\widehat{q}(u,v)=j2\pi v\widehat{z}(u,v)
+\end{equation}
+
+根据最小二乘意义下的频域解，可以得到：
+
+\begin{equation}
+\widehat{z}(u,v)=
+\frac{-j2\pi u\widehat{p}(u,v)-j2\pi v\widehat{q}(u,v)}
+{(2\pi u)^2+(2\pi v)^2}
+\end{equation}
+
+当 $u=v=0$ 时，分母为零，这对应深度整体常数项无法由梯度确定。因此，FC 积分得到的是相对深度，通常需要对结果做零均值或指定参考高度处理。classic FC 的优点是形式简洁、速度较快，适合完整矩形图像区域上的基础重建。
+
+fuzzy FC 可以理解为在 FC 频域投影框架中引入模糊数或区间不确定性。对于像素边 $(i,j)$ 上的梯度约束，可将水平方向梯度 $p_{ij}$ 和垂直方向梯度 $q_{ij}$ 表示为三元模糊数：
+
+\begin{equation}
+\widetilde{p}_{ij}=(p_{ij}-\delta_{ij},\,p_{ij},\,p_{ij}+\delta_{ij}),\quad
+\widetilde{q}_{ij}=(q_{ij}-\delta_{ij},\,q_{ij},\,q_{ij}+\delta_{ij})
+\end{equation}
+
+其中，$p_{ij}$ 和 $q_{ij}$ 表示原始梯度中心值，$\delta_{ij}$ 表示该位置的不确定范围；因此，$\widetilde{p}_{ij}$ 和 $\widetilde{q}_{ij}$ 不再只给出单一梯度值，而是同时描述了梯度可能的下界、中心值和上界。在此基础上，若把输入梯度整体写成模糊梯度 $\widetilde{p}$、$\widetilde{q}$，则 fuzzy FC 的频域积分形式可概括为：
+
+\begin{equation}
+\widehat{\widetilde{z}}(u,v)=
+\frac{-j2\pi u\widehat{\widetilde{p}}(u,v)-j2\pi v\widehat{\widetilde{q}}(u,v)}
+{(2\pi u)^2+(2\pi v)^2}
+\end{equation}
+
+Hajighasemi 和 Breuss\cite{hajighasemi2024fuzzyfc}尝试把模糊概念引入表面法向积分，用来处理梯度或法向中存在的不确定性。因此，classic FC 主要输出一张确定的相对深度图，fuzzy FC 则更强调不确定性表达和局部修正信息。第3章在目标场景重建实验中将进一步比较二者的重建效果差别。
+
+\subsection{最小二乘积分}
+
+最小二乘积分把深度恢复写成离散优化问题。假设像素 $i$ 和像素 $j$ 在水平方向相邻，二者深度差应当接近由梯度 $p$ 给出的高度变化；若在垂直方向相邻，则深度差应当接近由梯度 $q$ 给出的高度变化。于是可以构造：
+
+\begin{equation}
+\min_z \sum_{(i,j)\in E_x}(z_j-z_i-hp_{ij})^2
++ \sum_{(i,j)\in E_y}(z_j-z_i-hq_{ij})^2
+\end{equation}
+
+其中 $E_x$ 和 $E_y$ 表示水平和垂直方向上的有效相邻关系，$h$ 表示像素间距。这个问题可以写成矩阵形式：
+
+\begin{equation}
+\min_z \|Az-b\|^2
+\end{equation}
+
+其中 $z$ 是所有待求深度组成的向量，$A$ 是由相邻关系构成的差分矩阵，$b$ 是由输入梯度组成的约束向量。Quéau 等人\cite{queau2018survey}的综述说明，最小二乘积分的好处是定义直接，也容易扩展到不同形状的有效区域。
+
+\subsection{变分积分}
+
+变分积分可以看作对最小二乘积分的进一步推广。它把深度恢复写成能量最小化问题，并允许在梯度一致性之外加入其他约束。常见形式为：
+
+\begin{equation}
+E(z)=\|Az-b\|^2+\lambda R(z)
+\end{equation}
+
+其中第一项表示深度结果与输入梯度之间的一致性，$R(z)$ 表示正则项，$\lambda$ 表示正则化权重。如果取 $R(z)=\|z\|^2$，就得到一种 Tikhonov 正则化形式：
+
+\begin{equation}
+E(z)=\|Az-b\|^2+\lambda\|z\|^2
+\end{equation}
+
+变分方法的优点是表达灵活，可以根据具体问题加入平滑、边界或幅值约束；缺点是参数选择会影响结果，需要结合实验现象进行判断。Quéau 等人\cite{queau2018survey,queau2018variational}在法向积分综述和变分法研究中指出，这类方法适合处理边界条件较复杂、区域形状不规则或需要额外约束的积分问题。
+
+本章从偏振观测、几何参数和积分算法三个层面给出了后续章节所需的基础。第3章将在完整目标场景中把这些基础环节串联成实际重建链路，并通过实验比较反射模型和 FC 类积分方法的影响。

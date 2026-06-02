@@ -1,0 +1,78 @@
+% !TeX root = ../main.tex
+\chapter{人工先验辅助方位角消歧尝试}
+\label{app:manual-prior}
+
+在目标本体重建中，AoLP 只能给出折叠后的偏振方向信息，由此恢复有向方位角时不可避免地存在候选族选择问题。正文第五章已经指出，目标本体区域中出现的大尺度整体倾斜，与方位角候选族选择错误所造成的低频梯度偏置密切相关。为进一步判断该问题是否能够通过少量人工交互得到缓解，研究过程中曾尝试引入人工先验，对方位角高歧义区域进行辅助消歧。本附录对该尝试进行补充说明。
+
+该思路的基本出发点是：先根据方位角候选不稳定性和局部重建异常，选取可能需要人工辅助判断的高歧义区域；再由人工在图像中标出局部反射倾向或候选方位角偏好；最后利用随机游走传播算法，将少量人工标记扩展为主体区域内的软约束场，用于影响后续方位角候选族选择。与直接对全图逐点指定方向相比，这种方式试图降低人工标注负担，并使先验只作用于歧义较强的局部区域。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.31\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/5.1_manual_scribble_focus_mask.png}
+    \caption{高歧义区域(人工标注区域)\\\textnormal{High-ambiguity region with manual labels}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.31\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/5.2.1_manual_scribble_focus_mask.png}
+    \caption{漫反射区域传播概率图\\\textnormal{Propagated probability map for diffuse regions}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.31\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/5.2.2_manual_scribble_focus_mask.png}
+    \caption{镜面反射区域传播概率图\\\textnormal{Propagated probability map for specular regions}}
+  \end{subfigure}
+  \bicaption{人工先验辅助消歧中使用的高歧义区域与随机游走传播得到的漫反射/镜面反射倾向概率图}{High-ambiguity region and diffuse/specular tendency probability maps obtained by random-walk propagation for manual-prior-assisted disambiguation}
+  \label{fig:appendix-b-scribbles}
+\end{figure}
+
+图~\ref{fig:appendix-b-scribbles} 给出了该尝试中使用的高歧义区域和人工涂抹标记示意。人工标记并不是为了直接替代方位角计算，而是作为传播算法的种子点，用于向周围区域扩散局部候选选择倾向。理论上，如果人工标记能够准确反映真实表面的反射类型或方向选择，那么传播后的软约束场应当能够减少局部候选跳变，并使方位角图更加连续。
+
+\newpage
+
+然而，实际结果表明该假设并不稳定。真实目标表面的反射状态往往不是严格的漫反射区域或镜面反射区域，而是由材料、局部曲率、光照方向、阴影和高光共同影响形成的混合状态。人工在二维图像中标出的局部先验很容易把亮度变化、纹理边界或局部高光误认为反射类型差异。一旦这些标记带有错误偏好，随机游走传播会将该偏好扩散到更大区域，从而放大局部误判对方位角候选选择的影响。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/无人工先验_surface_azimuth.png}
+    \caption{无人工先验的方位角\\\textnormal{Azimuth without manual prior}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/人工先验_surface_azimuth.png}
+    \caption{加入人工先验的方位角\\\textnormal{Azimuth with manual prior}}
+  \end{subfigure}
+  \vspace{0.6em}
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/无人工先验_normal_map.png}
+    \caption{无人工先验的法向图\\\textnormal{Normal map without manual prior}}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{Figures/appendix_b/人工先验_normal_map.png}
+    \caption{加入人工先验的法向图\\\textnormal{Normal map with manual prior}}
+  \end{subfigure}
+  \bicaption{是否加入人工先验时方位角与法向结果的对比}{Comparison of azimuth and normal maps with and without manual priors}
+  \label{fig:appendix-b-azimuth-normal}
+\end{figure}
+
+从图~\ref{fig:appendix-b-azimuth-normal} 可以看出，加入人工先验后，方位角结果并没有表现出预期的整体稳定化效果，反而在部分区域出现了更明显的方向突变和片状混乱。由于法向中的水平分量直接依赖方位角方向，方位角图中的局部错误会进一步传递到法向图中，使法向分布呈现更破碎的区域结构。这说明人工先验并没有可靠地补充物理约束，反而可能破坏原本由偏振观测得到的局部连续性。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\textwidth]{Figures/appendix_b/5.3.2_手动先验+最小二乘_深度.png}
+  \bicaption{加入人工先验后采用最小二乘梯度积分得到的深度结果}{Depth result obtained by least-squares gradient integration after adding manual priors}
+  \label{fig:appendix-b-depth}
+\end{figure}
+
+进一步地，图~\ref{fig:appendix-b-depth} 展示了加入人工先验后采用最小二乘梯度积分得到的深度结果。从结果上看，人工先验辅助消歧确实在一定程度上改变了原有方位角候选族的选择，使重建结果中的整体倾斜问题得到明显抑制；但这种改善并不意味着表面形态更加可信。由于方位角被局部错误先验打乱，梯度方向随之出现不连续和区域性偏差，最终深度结果虽然不再主要表现为大尺度斜坡，却转化为局部形态扭曲和结构失真。该现象说明，人工先验辅助消歧的关键困难并不在于传播算法本身，而在于人工先验是否具有可验证的物理含义。若先验标记不能稳定对应真实反射机制或正确方位角候选，传播过程只会把主观判断误差转化为另一种形式的方向偏置。
+
+因此，本文没有将人工先验辅助方位角消歧纳入正文的主要方法链路，而是将其作为研究过程中的失败尝试和问题诊断依据。该尝试表明，单目偏振三维重建中的方位角消歧不能简单依赖人工划定区域来完成；后续工作更需要发展自动、可重复且与偏振物理模型一致的候选族判断方法，或者进一步转向直接高度场优化框架，在统一目标函数中共同约束方位角选择、表面连续性与深度形态。

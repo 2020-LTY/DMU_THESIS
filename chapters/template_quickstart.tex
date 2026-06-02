@@ -1,0 +1,78 @@
+% !TeX root = ../main.tex
+\chapter{模板快速开始}
+
+本项目已经整理为一套可直接编译的本科毕业论文模板。模板的基本思路是把论文版式集中放在 \code{dmu_thesis.cls} 中，把论文内容拆分到 \code{frontmatter/}、\code{chapters/}、\code{appendix/} 和 \code{refs/} 等目录中。使用者通常只需要修改 \code{main.tex} 中的个人信息和章节引用，再逐步替换各个正文文件即可。
+
+\section{项目目录}
+
+表\ref{tab:project-structure}列出了本项目中最常用的文件和目录。初次使用时，不建议先修改类文件；除非学校格式发生变化，正文写作通常只需要编辑内容文件。
+
+\begin{table}[htbp]
+  \centering
+  \bitablecaption{模板主要目录说明}{Main directories in the template}
+  \label{tab:project-structure}
+  \begin{tabularx}{0.92\textwidth}{>{\ttfamily}lX}
+    \toprule
+    路径 & 用途 \\
+    \midrule
+    main.tex & 主入口文件，用于配置题目、作者、导师、章节顺序和参考文献数据库。 \\
+    dmu\_thesis.cls & 学校论文格式设置，包括页面、字体、标题、页眉页脚、图表题注和目录样式。 \\
+    frontmatter/ & 封面、原创性声明、授权书、摘要、目录、致谢和科研成果等前置或后置页面。 \\
+    chapters/ & 正文章节。每一章建议单独建立一个 \code{.tex} 文件。 \\
+    appendix/ & 附录内容。需要多个附录时，可以建立多个文件并在 \code{main.tex} 中依次引用。 \\
+    refs/ & 参考文献数据库，模板示例使用 \code{refs/template_references.bib}。 \\
+    Figures/ & 图片资源目录。图片路径可以在正文中直接写为 \code{Figures/example.png}。 \\
+    docs/ & 模板依据、格式要求和补充说明。 \\
+    tools/ & 辅助脚本，目前包含双面打印 PDF 处理脚本。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{最小修改流程}
+
+最简单的使用方式是把当前项目作为论文工程直接修改。推荐按照以下顺序开始：
+
+\begin{enumerate}
+  \item 在 \code{main.tex} 中修改 \code{\dmusetup} 字段，包括中文题目、英文题目、姓名、学号、学院、专业年级班级、导师和日期。
+  \item 修改 \code{frontmatter/abstract_zh.tex} 和 \code{frontmatter/abstract_en.tex}，替换为自己的中英文摘要和关键词。
+  \item 在 \code{chapters/} 中新建或替换章节文件，并在 \code{main.tex} 中调整章节顺序。
+  \item 在 \code{refs/template_references.bib} 中维护参考文献，并在正文中使用 \code{\cite{文献键}} 引用。
+  \item 如需附录，编辑 \code{appendix/} 下的文件；如无附录，可从 \code{main.tex} 中移除对应的 \code{\include}。
+\end{enumerate}
+
+\section{编译方式}
+
+模板推荐使用 XeLaTeX 与 Biber。Windows 用户可以直接运行项目根目录下的 \code{build.bat}；该脚本会清理旧的辅助文件，调用 XeLaTeX 与 Biber，并生成普通 PDF 与双面打印用 PDF。
+
+如果手动编译，可以在终端中依次运行：
+
+\begin{verbatim}
+xelatex main.tex
+biber main
+xelatex main.tex
+xelatex main.tex
+\end{verbatim}
+
+如果已经安装 \code{latexmk}，也可以运行：
+
+\begin{verbatim}
+latexmk -xelatex main.tex
+\end{verbatim}
+
+使用 VS Code 时，建议安装 LaTeX Workshop 扩展，并选择 XeLaTeX 或 latexmk 配方。使用 Overleaf 时，应将编译器设为 XeLaTeX，并确认参考文献后端为 Biber。
+
+\section{模板约定}
+
+本模板默认使用中文论文常见的章节结构：封面、原创性声明、授权书、摘要、目录、正文、参考文献、附录和致谢。页码在摘要和目录部分使用大写罗马数字，正文开始后重新使用阿拉伯数字。图、表和公式按章节编号，例如图\ref{fig:template-placeholder}、表\ref{tab:project-structure}和式\eqref{eq:sample-formula}。
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][0.18\textheight][c]{0.78\textwidth}{\centering 这里可以放置论文图片}}
+  \bicaption{模板中的图片占位示例}{Example figure placeholder in the template}
+  \label{fig:template-placeholder}
+\end{figure}
+
+\begin{equation}
+  E = mc^2
+  \label{eq:sample-formula}
+\end{equation}

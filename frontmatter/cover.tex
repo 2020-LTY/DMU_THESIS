@@ -1,0 +1,46 @@
+﻿\begin{titlepage}
+\thispagestyle{empty}
+\newgeometry{top=4.85cm,bottom=2.0cm,left=2.5cm,right=2.5cm}
+\centering
+
+\IfFileExists{assets/dmu_banner.jpeg}{%
+  \includegraphics[width=10.8cm]{assets/dmu_banner.jpeg}\par
+}{%
+  {\heiti\zihao{2}大连海事大学\par}
+}
+
+\vspace{1.2cm}
+{\heiti\fontsize{40bp}{48bp}\selectfont 本科毕业论文\par}
+\vspace{2.7cm}
+
+\newcommand{\dmucoverlabeltwo}[1]{\makebox[4em][s]{#1}:}
+
+\renewcommand{\arraystretch}{1.6}
+\setlength{\arrayrulewidth}{0.4pt}
+\begingroup
+\renewcommand{\tabularxcolumn}[1]{>{\centering\arraybackslash}b{#1}}
+\begin{tabularx}{14.7cm}{@{}>{\fangsong\zihao{4}}b{1.6cm}X@{}}
+题目: & \dmuget{title} \\[-0.25em]\cline{2-2}
+Title: & \dmuget{titleen} \\[-0.25em]\cline{2-2}
+\end{tabularx}
+\endgroup
+
+\vspace{0.6cm}
+\renewcommand{\arraystretch}{2.0}
+\hspace*{1.15cm}%
+\begin{tabularx}{13.3cm}{@{}>{\fangsong\zihao{4}}p{4.2cm}>{\centering\arraybackslash}X@{}}
+\dmucoverlabeltwo{姓名} & \dmuget{name} \\[-0.25em]\cline{2-2}
+\dmucoverlabeltwo{学号} & \dmuget{studentid} \\[-0.25em]\cline{2-2}
+\dmucoverlabeltwo{学院} & \dmuget{college} \\[-0.25em]\cline{2-2}
+专业年级班级: & \dmuget{majorclass} \\[-0.25em]\cline{2-2}
+指导教师: & \dmuget{advisor} \\[-0.25em]\cline{2-2}
+第二导师: & \dmuget{coadvisor} \\[-0.25em]\cline{2-2}
+完成日期: & \dmuget{date} \\[-0.25em]\cline{2-2}
+\end{tabularx}
+
+\vfill
+\restoregeometry
+\end{titlepage}
+
+
+

@@ -1,0 +1,28 @@
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.run.xml
+*.toc
+*.xdv
+*.out
+*.synctex.gz
+
+# Generated PDF
+main.pdf
+main_fresh.pdf
+main_duplex.pdf
+main_fresh_duplex.pdf
+
+# Local debug images
+*.png
+!Figures/
+!Figures/**
+
+# Temporary extracted Word template files
+assets/_toc_ref/
+assets/_toc_ref.zip

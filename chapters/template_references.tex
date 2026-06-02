@@ -1,0 +1,43 @@
+% !TeX root = ../main.tex
+\chapter{参考文献与附录}
+
+本模板使用 \code{biblatex} 配合 \code{biber} 管理参考文献，样式为 \code{gb7714-2015}。正文中只需要使用引用键，参考文献列表会在 \code{\printbibliography} 处自动生成。
+
+\section{维护参考文献}
+
+模板示例文献库为 \code{refs/template_references.bib}。每条文献都需要一个唯一引用键，例如 \code{latexcompanion}、\code{gbt7714} 或 \code{ctexdoc}。正文引用时写作：
+
+\begin{verbatim}
+\cite{latexcompanion}
+\end{verbatim}
+
+编译后会显示为符合国标样式的编号引用\cite{latexcompanion}。
+
+同一位置可以引用多篇文献，例如模板设计通常需要同时参考 LaTeX 文档写作经验、中文排版宏包说明和参考文献格式要求\cite{latexcompanion,ctexdoc,gbt7714}。
+
+\section{常见文献类型}
+
+BibTeX 数据库中常见条目类型包括 \code{@book}、\code{@article}、\code{@inproceedings}、\code{@online} 和 \code{@standard}。写作时应尽量补全作者、题名、年份、期刊或出版社、页码、DOI、URL 和访问日期等信息。网络资源应提供 \code{url} 和 \code{urldate}，并只在确实属于在线资源时使用。
+
+\section{附录}
+
+附录适合放置正文中过长但又需要保留的内容，例如数据表、补充证明、算法清单、调查问卷、图纸、源代码片段或额外实验结果。模板在 \code{main.tex} 中通过以下命令进入附录编号模式：
+
+\begin{verbatim}
+\dmuappendixsetup
+\include{appendix/template_checklist}
+\include{appendix/template_snippets}
+\end{verbatim}
+
+如果不需要附录，可以删除或注释这几行。若需要多个附录，在 \code{appendix/} 下新建文件，并依次使用 \code{\include}。
+
+\section{双面打印 PDF}
+
+项目中的 \code{build.bat} 会生成两个 PDF 文件：
+
+\begin{verbatim}
+main.pdf
+main_duplex.pdf
+\end{verbatim}
+
+其中 \code{main_duplex.pdf} 由 \code{tools/make_duplex_pdf.py} 处理，用于需要双面打印时补齐空白页。若学校或学院只要求电子版，可以直接使用 \code{main.pdf}。

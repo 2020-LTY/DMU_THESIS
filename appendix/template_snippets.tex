@@ -1,0 +1,49 @@
+% !TeX root = ../main.tex
+\chapter{常用代码片段}
+
+\section{新增章节}
+
+\begin{verbatim}
+% chapters/ch2_method.tex
+% !TeX root = ../main.tex
+\chapter{研究方法}
+
+\section{方法概述}
+这里写正文。
+\end{verbatim}
+
+\section{插入图片}
+
+\begin{verbatim}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{Figures/example.png}
+  \bicaption{中文图题}{English figure title}
+  \label{fig:example}
+\end{figure}
+\end{verbatim}
+
+\section{插入表格}
+
+\begin{verbatim}
+\begin{table}[htbp]
+  \centering
+  \bitablecaption{中文表题}{English table title}
+  \label{tab:example}
+  \begin{tabular}{ll}
+    \toprule
+    项目 & 说明 \\
+    \midrule
+    A & 示例内容 \\
+    B & 示例内容 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+\end{verbatim}
+
+\section{引用参考文献}
+
+\begin{verbatim}
+正文中引用文献\cite{latexcompanion}。
+\end{verbatim}
+

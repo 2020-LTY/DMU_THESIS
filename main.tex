@@ -1,0 +1,101 @@
+﻿\documentclass{dmu_thesis}
+\usepackage[
+  backend=biber,
+  style=gb7714-2015,
+  gbalign=gb7714-2015,
+  doi=true,
+  url=true,
+  eprint=false
+]{biblatex}
+\addbibresource{refs/template_references.bib}
+\renewcommand*{\bibfont}{\songti\fontsize{10.5bp}{13.125bp}\selectfont}
+\AtBeginBibliography{%
+  \songti\fontsize{10.5bp}{13.125bp}\selectfont\setstretch{1.25}\sloppy
+  \renewcommand*{\bibopenbracket}{{\songti\fontsize{10.5bp}{13.125bp}\selectfont[}}%
+  \renewcommand*{\bibclosebracket}{{\songti\fontsize{10.5bp}{13.125bp}\selectfont]}}%
+  \DeclareFieldFormat{labelnumber}{%
+    {\songti\fontsize{10.5bp}{13.125bp}\selectfont#1}}%
+}
+\AtEveryBibitem{\songti\fontsize{10.5bp}{13.125bp}\selectfont}
+\DeclareFieldFormat{labelnumberwidth}{%
+  {\songti\fontsize{10.5bp}{13.125bp}\selectfont\mkbibbrackets{#1}}}
+% Keep DOI-bearing print publications as [J]/[M]/[C]; reserve /OL for true online resources.
+\DeclareFieldFormat{gbtypeflag}{%
+  \iftoggle{bbx:gbmedium}
+    {\iftoggle{bbx:url}
+      {\ifboolexpr{test {\iffieldundef{url}} and test {\iffieldundef{eprint}}}
+        {\printdelim{titletypedelim}\printtext{\gbleftbracket}\nobreak#1\nobreak
+         \printtext{\iffieldundef{medium}{}{{\SlashFont/}\thefield{medium}}\gbrightbracket}}
+        {\printdelim{titletypedelim}\printtext{\gbleftbracket}\nobreak#1\nobreak
+         \printtext{{\SlashFont/}OL\gbrightbracket}}}
+      {\ifentrytype{online}
+        {\printdelim{titletypedelim}\printtext{\gbleftbracket}\nobreak#1\nobreak
+         \printtext{{\SlashFont/}OL\gbrightbracket}}
+        {\printdelim{titletypedelim}\printtext{\gbleftbracket}\nobreak#1\nobreak
+         \printtext{\iffieldundef{medium}{}{{\SlashFont/}\thefield{medium}}\gbrightbracket}}}}
+    {\printdelim{titletypedelim}\printtext{\gbleftbracket}\nobreak#1\nobreak
+     \printtext{\gbrightbracket}}%
+}
+\let\supercite\cite
+\DeclareRobustCommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\projectbasis}[1]{\par\noindent{\songti\zihao{5}（项目依据：#1。）}\par}
+\newcommand{\figureplaceholder}[2][0.28\textheight]{%
+  \begin{figure}[htbp]
+    \centering
+    \fbox{%
+      \parbox[c][#1][c]{0.86\textwidth}{%
+        \centering
+        \songti\zihao{-5} 插图预留位置\\[0.5em]
+        #2
+      }%
+    }
+    \bicaption{#2}{Image placeholder}
+  \end{figure}
+}
+
+\dmusetup{title}{大连海事大学航海学院本科毕业论文模板使用说明}
+\dmusetup{titleen}{User Guide for the DMU Navigation College Undergraduate Thesis Template}
+\dmusetup{name}{学生姓名}
+\dmusetup{studentid}{22202XXXXX}
+\dmusetup{college}{航海学院}
+\dmusetup{majorclass}{专业年级班级}
+\dmusetup{advisor}{指导教师姓名\ \ 职称}
+\dmusetup{coadvisor}{第二导师姓名\ \ 职称}
+\dmusetup{date}{2026年6月}
+
+\begin{document}
+
+\input{frontmatter/cover}
+\include{frontmatter/originality}
+\include{frontmatter/authorization}
+
+\cleardoublepage
+\pagenumbering{Roman}
+\setcounter{page}{1}
+\pagestyle{dmu}
+
+\include{frontmatter/abstract_zh}
+\include{frontmatter/abstract_en}
+\include{frontmatter/toc}
+
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{dmu}
+
+\include{chapters/template_quickstart}
+\include{chapters/template_writing}
+\include{chapters/template_references}
+\include{chapters/template_usage_modes}
+
+\dmubibliographytitle
+\printbibliography[heading=none]
+
+\dmuappendixsetup
+\include{appendix/template_checklist}
+\include{appendix/template_snippets}
+
+\include{frontmatter/acknowledgement}
+%\include{frontmatter/research_achievements}
+
+\end{document}

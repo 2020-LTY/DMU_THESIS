@@ -1,0 +1,124 @@
+% !TeX root = ../main.tex
+\chapter{正文写作方法}
+
+本章展示论文正文中常见内容的写法。实际写作时，可以保留这些示例作为格式参考，也可以删除本章并换成自己的研究内容。模板本身不限制论文主题，适用于文献综述、理论分析、工程实现、实验研究和系统设计等类型的本科毕业论文。
+
+\section{章节拆分}
+
+建议每一章单独使用一个文件，例如：
+
+\begin{verbatim}
+chapters/ch1_intro.tex
+chapters/ch2_method.tex
+chapters/ch3_experiment.tex
+chapters/ch4_result.tex
+chapters/ch5_conclusion.tex
+\end{verbatim}
+
+然后在 \code{main.tex} 中控制顺序：
+
+\begin{verbatim}
+\include{chapters/ch1_intro}
+\include{chapters/ch2_method}
+\include{chapters/ch3_experiment}
+\include{chapters/ch4_result}
+\include{chapters/ch5_conclusion}
+\end{verbatim}
+
+这种方式便于局部编辑，也便于在写作后期调整章节结构。LaTeX 会自动生成章节编号、目录条目、页眉页脚和图表公式编号。
+
+\section{标题层级}
+
+正文中推荐使用章、节、小节三个层级，对应命令为：
+
+\begin{verbatim}
+\chapter
+\section
+\subsection
+\end{verbatim}
+
+模板当前目录深度设置为章和节，通常能满足本科论文要求。如果确实需要显示更深层级，可以在 \code{dmu_thesis.cls} 中调整 \code{\setcounter{tocdepth}}。
+
+\subsection{三级标题示例}
+
+三级标题适合用于局部方法、实验条件或结果说明。不要把过短的段落拆成过多标题，否则目录和正文都会显得零散。
+
+\section{图表}
+
+图片建议统一放在 \code{Figures/} 目录下。插图时使用 \code{\includegraphics}，并使用模板提供的 \code{\bicaption} 生成中英文双语题注。
+
+\begin{verbatim}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{Figures/example.png}
+  \bicaption{中文图题}{English figure title}
+  \label{fig:example}
+\end{figure}
+\end{verbatim}
+
+表格建议优先使用 \code{booktabs} 风格。较宽的表格可以使用 \code{tabularx}，较长的表格可以使用 \code{longtable}。
+
+\begin{table}[htbp]
+  \centering
+  \bitablecaption{常用写作对象与推荐命令}{Common writing objects and recommended commands}
+  \label{tab:writing-commands}
+  \begin{tabularx}{0.88\textwidth}{lX}
+    \toprule
+    对象 & 推荐写法 \\
+    \midrule
+    章节 & 使用章、节、小节命令组织层级。 \\
+    图片 & 使用 \code{figure} 环境、\code{\includegraphics} 和 \code{\bicaption}。 \\
+    表格 & 使用 \code{table} 环境、\code{booktabs} 和 \code{\bitablecaption}。 \\
+    公式 & 使用 \code{equation}、\code{align} 等数学环境。 \\
+    引文 & 使用 \code{\cite{key}}，文献条目写入 BibTeX 数据库。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+需要并列展示多个图片时，可以使用 \code{subfigure}。图\ref{fig:subfigure-example}给出一个不依赖实际图片文件的子图占位示例。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \fbox{\parbox[c][0.08\textheight][c]{0.82\textwidth}{\centering 子图 A}}
+    \caption{第一种情况}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.42\textwidth}
+    \centering
+    \fbox{\parbox[c][0.08\textheight][c]{0.82\textwidth}{\centering 子图 B}}
+    \caption{第二种情况}
+  \end{subfigure}
+  \bicaption{子图排版示例}{Example layout with subfigures}
+  \label{fig:subfigure-example}
+\end{figure}
+
+\section{公式与编号}
+
+公式会按章节编号。引用公式时，建议使用 \code{\eqref}：
+
+\begin{equation}
+  y = ax + b
+  \label{eq:line-model}
+\end{equation}
+
+式\eqref{eq:line-model}是线性模型的一个简单示例。多行公式可以使用 \code{align} 环境：
+
+\begin{align}
+  S_0 &= I_0 + I_{90}, \\
+  S_1 &= I_0 - I_{90}.
+\end{align}
+
+\section{前置页面}
+
+封面信息由 \code{main.tex} 中的 \code{\dmusetup} 控制。原创性声明、版权授权书、目录等页面一般不需要改动。摘要文件位于：
+
+\begin{verbatim}
+frontmatter/abstract_zh.tex
+frontmatter/abstract_en.tex
+\end{verbatim}
+
+其中关键词部分需要按自己的论文主题替换。
+
+致谢位于 \code{frontmatter/acknowledgement.tex}。如果需要科研成果页，可以取消 \code{main.tex} 末尾 \code{frontmatter/research_achievements} 的注释，并编辑对应文件；没有成果时保持注释即可。

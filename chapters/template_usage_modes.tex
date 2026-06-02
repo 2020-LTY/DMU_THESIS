@@ -1,0 +1,70 @@
+% !TeX root = ../main.tex
+\chapter{模板使用方式}
+
+本章集中列举本项目的多种使用方式。不同写作习惯可以选择不同入口，但推荐优先使用第一种方式，因为它最少涉及路径和构建配置调整。
+
+\section{方式一：直接改写当前项目}
+
+这是最推荐的方式。保留项目结构不动，把 \code{main.tex} 中的模板信息替换为自己的论文信息，再把 \code{chapters/template_*.tex} 替换为自己的章节。优点是最稳定，构建脚本、参考文献路径和图片路径都不需要重新配置。
+
+\section{方式二：保留本项目作为说明书，新建自己的章节}
+
+如果希望继续保留这份模板说明，可以在 \code{chapters/} 中新建自己的章节文件，例如：
+
+\begin{verbatim}
+ch1_intro.tex
+ch2_method.tex
+\end{verbatim}
+
+然后在 \code{main.tex} 中把当前模板说明章节注释掉，改为引用自己的章节文件。这样本项目既是论文工程，也是格式说明文档。
+
+\section{方式三：只复用类文件}
+
+如果已有自己的 LaTeX 项目，也可以只复制类文件、封面文件和必要的前置页面：
+
+\begin{verbatim}
+dmu_thesis.cls
+frontmatter/cover.tex
+\end{verbatim}
+
+然后在自己的主文件中使用：
+
+\begin{verbatim}
+\documentclass{dmu_thesis}
+\end{verbatim}
+
+这种方式适合已经有大量正文内容、只想套用学校格式的情况。需要注意图片、参考文献和 \code{\include} 路径是否与原项目一致。
+
+\section{方式四：作为最小论文骨架使用}
+
+如果想从空白论文开始，可以只保留以下文件和目录：
+
+\begin{verbatim}
+main.tex
+dmu_thesis.cls
+build.bat
+frontmatter/
+chapters/
+appendix/
+refs/
+assets/dmu_banner.jpeg
+tools/make_duplex_pdf.py
+\end{verbatim}
+
+然后删除未使用的旧图片、旧章节和旧提示文件。这样可以得到更轻量的论文工程。删除前建议先确认不再需要原论文内容和实验图片。
+
+\section{方式五：使用 VS Code 写作}
+
+VS Code 用户可以安装 LaTeX Workshop 扩展，并用 XeLaTeX 或 latexmk 编译主文件。如果扩展默认使用 pdfLaTeX，需要手动切换到 XeLaTeX。参考文献更新后，必须运行 Biber；否则引用编号和参考文献列表可能不会刷新。
+
+\section{方式六：使用 Overleaf 写作}
+
+将整个项目上传到 Overleaf 后，把编译器设置为 XeLaTeX。由于模板依赖中文字体，Overleaf 环境可能使用 Fandol 字体回退，显示效果与 Windows 本地的宋体、黑体、仿宋略有差异。提交前最好在本地 Windows 环境再编译一次。
+
+\section{方式七：多人协作与版本管理}
+
+多人协作时，建议把 \code{main.pdf}、\code{*.aux}、\code{*.log} 等构建产物排除在版本管理之外，只提交 \code{.tex}、\code{.bib}、图片和必要脚本。当前 \code{.gitignore} 已经覆盖常见 LaTeX 构建产物。
+
+\section{方式八：作为格式核对样例}
+
+即使不用本项目写论文，也可以编译当前 \code{main.tex}，把生成的 PDF 作为格式样例，对照检查封面、页码、目录、章节标题、图表题注、参考文献和附录编号。若学院发布了新的 Word 模板或格式要求，应优先以最新官方文件为准，并同步调整 \code{dmu_thesis.cls}。
